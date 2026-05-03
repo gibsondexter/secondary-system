@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Teacher Dashboard</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f4f6f9;
+    margin:0;
+    padding:10px;
+}
+
+.container{
+    width:100%;
+    max-width:500px;
+    margin:auto;
+}
+
+.box{
+    background:white;
+    padding:15px;
+    margin:10px 0;
+    border-radius:10px;
+    box-shadow:0 0 10px #ccc;
+}
+
+input,select,button{
+    width:100%;
+    padding:10px;
+    margin:5px 0;
+    box-sizing:border-box;
+}
+
+button{
+    background:#16a34a;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:6px;
+    text-align:center;
+}
+
+th{
+    background:#2563eb;
+    color:white;
+}
+
+h2,h3{
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="box">
+    <h2>👨‍🏫 Teacher Dashboard</h2>
+    <div id="info">Loading teacher...</div>
+</div>
+
+<div class="box">
+    <h3>📋 Students</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Reg No</th>
+            </tr>
+        </thead>
+        <tbody id="students"></tbody>
+    </table>
+</div>
+
+<div class="box">
+    <h3>📝 Enter Marks</h3>
+
+    <select id="student"></select>
+    <input type="number" id="score" placeholder="Enter Score">
+    <button onclick="saveMarks()">Save</button>
+
+    <p id="msg"></p>
+</div>
+
+<div class="box">
+    <h3>📊 Recent Results</h3>
+    <div id="results"></div>
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import {
+    getFirestore,
+    collection,
+    query,
+    where,
+    getDocs,
+    addDoc,
+    doc,
+    getDoc
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDjc2AAHQEMUN28zsXJIEIdWvniGUg84Wc",
+    authDomain: "secondary-dexter-system.firebaseapp.com",
+    projectId: "secondary-dexter-system",
+    storageBucket: "secondary-dexter-system.firebasestorage.app",
+    messagingSenderId: "858654232789",
+    appId: "1:858654232789:web:d8b374c700c6a135fd525c"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* ================= GET TEACHER ================= */
+let teacher_id = localStorage.getItem("teacher_id");
+
+let teacherName = "";
+let subject = "";
+let class_id = "";
+
+/* ================= LOAD TEACHER ================= */
+async function loadTeacher(){
+
+    if(!teacher_id){
+        document.getElementById("info").innerText = "No teacher logged in";
+        return;
+    }
+
+    const snap = await getDoc(doc(db,"teachers", teacher_id));
+
+    if(!snap.exists()){
+        document.getElementById("info").innerText = "Teacher not found";
+        return;
+    }
+
+    let d = snap.data();
+
+    teacherName = d.full_name;
+    subject = d.subject || "Not assigned";
+    class_id = d.class_id || "Form1";
+
+    document.getElementById("info").innerHTML = `
+        <b>Teacher:</b> ${teacherName}<br>
+        <b>Subject:</b> ${subject}<br>
+        <b>Class:</b> ${class_id}
+    `;
+}
+
+/* ================= LOAD STUDENTS ================= */
+async function loadStudents(){
+
+    let q = query(collection(db,"students"), where("class_id","==",class_id));
+    let snap = await getDocs(q);
+
+    let rows = "";
+    let options = "";
+
+    snap.forEach(docu => {
+        let d = docu.data();
+
+        rows += `
+        <tr>
+            <td>${d.full_name}</td>
+            <td>${d.reg_no}</td>
+        </tr>`;
+
+        options += `<option value="${d.reg_no}">${d.full_name}</option>`;
+    });
+
+    document.getElementById("students").innerHTML = rows;
+    document.getElementById("student").innerHTML = options;
+}
+
+/* ================= SAVE MARKS ================= */
+window.saveMarks = async function(){
+
+    let reg_no = document.getElementById("student").value;
+    let score = Number(document.getElementById("score").value);
+
+    let grade = "";
+
+    if(score >= 80) grade = "A";
+    else if(score >= 70) grade = "B";
+    else if(score >= 60) grade = "C";
+    else if(score >= 50) grade = "D";
+    else grade = "F";
+
+    await addDoc(collection(db,"assessments"),{
+        reg_no,
+        subject,
+        score,
+        grade,
+        teacher: teacherName,
+        class_id
+    });
+
+    document.getElementById("msg").innerText = "Marks saved ✔";
+}
+
+/* ================= RESULTS ================= */
+async function loadResults(){
+
+    let q = query(collection(db,"assessments"), where("teacher","==",teacherName));
+    let snap = await getDocs(q);
+
+    let out = "";
+
+    snap.forEach(docu => {
+        let d = docu.data();
+
+        out += `<p>${d.reg_no} → ${d.score} → ${d.grade}</p>`;
+    });
+
+    document.getElementById("results").innerHTML = out;
+}
+
+/* INIT */
+loadTeacher().then(() => {
+    loadStudents();
+    loadResults();
+});
+
+</script>
+
+</body>
+</html>

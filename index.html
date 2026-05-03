@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>School Login</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f4f6f9;
+    margin:0;
+    padding:0;
+}
+
+/* LOGIN BOX */
+.box{
+    width:90%;
+    max-width:380px;
+    margin:80px auto;
+    background:white;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+/* INPUTS */
+input,button{
+    width:100%;
+    padding:14px;
+    margin:10px 0;
+    font-size:16px;
+    border-radius:6px;
+    border:1px solid #ccc;
+    box-sizing:border-box;
+}
+
+/* BUTTON */
+button{
+    background:#2563eb;
+    color:white;
+    border:none;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+/* MESSAGE */
+#msg{
+    text-align:center;
+    margin-top:10px;
+    font-weight:bold;
+}
+
+/* ================= MOBILE VIEW ================= */
+@media (max-width: 600px){
+
+    .box{
+        margin:40px auto;
+        padding:20px;
+        width:92%;
+        border-radius:10px;
+    }
+
+    input,button{
+        font-size:15px;
+        padding:12px;
+    }
+}
+
+/* ================= VERY SMALL PHONES ================= */
+@media (max-width: 350px){
+
+    .box{
+        margin:20px auto;
+        padding:15px;
+    }
+
+    h2{
+        font-size:18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+    <h2>School Login</h2>
+
+    <input id="username" placeholder="Reg No / Username">
+    <input id="password" type="password" placeholder="Password">
+
+    <button onclick="login()">Login</button>
+
+    <p id="msg"></p>
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import {
+    getFirestore,
+    doc,
+    getDoc
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDjc2AAHQEMUN28zsXJIEIdWvniGUg84Wc",
+    authDomain: "secondary-dexter-system.firebaseapp.com",
+    projectId: "secondary-dexter-system",
+    storageBucket: "secondary-dexter-system.firebasestorage.app",
+    messagingSenderId: "858654232789",
+    appId: "1:858654232789:web:d8b374c700c6a135fd525c"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.login = async function(){
+
+    let id = document.getElementById("username").value;
+    let pass = document.getElementById("password").value;
+    let msg = document.getElementById("msg");
+
+    if(!id || !pass){
+        msg.innerText = "Fill all fields";
+        msg.style.color = "red";
+        return;
+    }
+
+    try{
+
+        // ---------------- CHECK STUDENT ----------------
+        let studentRef = doc(db,"students", id);
+        let studentSnap = await getDoc(studentRef);
+
+        if(studentSnap.exists()){
+            let data = studentSnap.data();
+
+            if(data.password === pass){
+                localStorage.setItem("reg_no", id);
+                window.location.href = "student.html";
+                return;
+            } else {
+                msg.innerText = "Wrong student password ❌";
+                msg.style.color = "red";
+                return;
+            }
+        }
+
+        // ---------------- CHECK TEACHER ----------------
+        let teacherRef = doc(db,"teachers", id);
+        let teacherSnap = await getDoc(teacherRef);
+
+        if(teacherSnap.exists()){
+            let data = teacherSnap.data();
+
+            if(data.password === pass){
+                localStorage.setItem("teacher_id", id);
+                window.location.href = "teacher.html";
+                return;
+            } else {
+                msg.innerText = "Wrong teacher password ❌";
+                msg.style.color = "red";
+                return;
+            }
+        }
+
+        // ---------------- CHECK ADMIN ----------------
+        let adminRef = doc(db,"admins", id);
+        let adminSnap = await getDoc(adminRef);
+
+        if(adminSnap.exists()){
+            let data = adminSnap.data();
+
+            if(data.password === pass){
+                localStorage.setItem("admin_id", id);
+                window.location.href = "admin.html";
+                return;
+            } else {
+                msg.innerText = "Wrong admin password ❌";
+                msg.style.color = "red";
+                return;
+            }
+        }
+
+        msg.innerText = "Invalid credentials ❌";
+        msg.style.color = "red";
+
+    } catch(error){
+        msg.innerText = error.message;
+        msg.style.color = "red";
+    }
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Dashboard</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f4f6f9;
+    margin:0;
+}
+
+h2{
+    text-align:center;
+    margin:15px 0;
+}
+
+.container{
+    width:95%;
+    max-width:1100px;
+    margin:auto;
+    padding:10px;
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap:15px;
+}
+
+.box{
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+input,select,button{
+    width:100%;
+    padding:12px;
+    margin:6px 0;
+    font-size:15px;
+    border-radius:6px;
+    border:1px solid #ccc;
+}
+
+button{
+    background:#2563eb;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+#msg{
+    grid-column: span 2;
+    text-align:center;
+    font-weight:bold;
+}
+
+.viewBox{
+    grid-column: span 2;
+    background:white;
+    padding:15px;
+    border-radius:12px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>👨‍💼 ADMIN DASHBOARD</h2>
+
+<div class="container">
+
+<!-- STUDENT -->
+<div class="box">
+<h3>🎓 Add Student</h3>
+<input id="sname" placeholder="Full Name">
+<input id="sreg" placeholder="Reg Number">
+<input id="spass" placeholder="Password">
+<select id="sclass">
+    <option>Form1</option>
+    <option>Form2</option>
+    <option>Form3</option>
+    <option>Form4</option>
+</select>
+<button onclick="addStudent()">Add Student</button>
+</div>
+
+<!-- TEACHER -->
+<div class="box">
+<h3>🧑‍🏫 Add Teacher</h3>
+<input id="tname" placeholder="Full Name">
+<input id="tuser" placeholder="Username">
+<input id="tpass" placeholder="Password">
+<button onclick="addTeacher()">Add Teacher</button>
+</div>
+
+<!-- ACCOUNTANT -->
+<div class="box">
+<h3>💰 Add Accountant</h3>
+<input id="aname" placeholder="Full Name">
+<input id="auser" placeholder="Username">
+<input id="apass" placeholder="Password">
+<button onclick="addAccountant()">Add Accountant</button>
+</div>
+
+<!-- SUBJECT -->
+<div class="box">
+<h3>📚 Add Subject</h3>
+<input id="subject" placeholder="Subject Name">
+<button onclick="addSubject()">Add Subject</button>
+</div>
+
+<!-- ADMIN -->
+<div class="box">
+<h3>👨‍💼 Add Admin</h3>
+<input id="admin_name" placeholder="Full Name">
+<input id="admin_user" placeholder="Username">
+<input id="admin_pass" placeholder="Password">
+<button onclick="addAdmin()">Add Admin</button>
+</div>
+
+<!-- PREFECT -->
+<div class="box">
+<h3>🏫 Add Prefect</h3>
+<input id="pname" placeholder="Student Name">
+<select id="pclass">
+    <option>Form1</option>
+    <option>Form2</option>
+    <option>Form3</option>
+    <option>Form4</option>
+</select>
+<input id="prole" placeholder="Prefect Role (e.g Head Boy)">
+<button onclick="addPrefect()">Add Prefect</button>
+</div>
+
+<!-- ASSIGN TEACHER -->
+<div class="box">
+<h3>🔗 Assign Teacher</h3>
+<input id="at_teacher" placeholder="Teacher Username">
+<input id="at_subject" placeholder="Subject Name">
+<select id="at_class">
+    <option>Form1</option>
+    <option>Form2</option>
+    <option>Form3</option>
+    <option>Form4</option>
+</select>
+<button onclick="assignTeacher()">Assign Teacher</button>
+</div>
+
+<!-- VIEW BUTTONS -->
+<div class="box">
+<h3>📊 View Data</h3>
+
+<button onclick="viewTeachers()">All Teachers</button>
+<button onclick="viewForm('Form1')">Form 1 Students</button>
+<button onclick="viewForm('Form2')">Form 2 Students</button>
+<button onclick="viewForm('Form3')">Form 3 Students</button>
+<button onclick="viewForm('Form4')">Form 4 Students</button>
+<button onclick="viewPrefects()">Prefects</button>
+
+</div>
+
+<p id="msg"></p>
+
+<!-- OUTPUT -->
+<div class="viewBox">
+<h3>📌 Result</h3>
+<div id="output"></div>
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import {
+getFirestore,
+collection,
+addDoc,
+doc,
+setDoc,
+getDocs,
+query,
+where
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "YOUR_KEY",
+authDomain: "secondary-dexter-system.firebaseapp.com",
+projectId: "secondary-dexter-system",
+storageBucket: "secondary-dexter-system.firebasestorage.app",
+messagingSenderId: "858654232789",
+appId: "1:858654232789:web:d8b374c700c6a135fd525c"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+function show(msg,color="green"){
+document.getElementById("msg").innerText = msg;
+document.getElementById("msg").style.color = color;
+}
+
+/* ================= ADD FUNCTIONS ================= */
+
+window.addStudent = async ()=>{
+await setDoc(doc(db,"students",sreg.value),{
+full_name:sname.value,
+reg_no:sreg.value,
+password:spass.value,
+form:sclass.value
+});
+show("Student added");
+}
+
+window.addTeacher = async ()=>{
+await setDoc(doc(db,"teachers",tuser.value),{
+full_name:tname.value,
+username:tuser.value,
+password:tpass.value
+});
+show("Teacher added");
+}
+
+window.addAccountant = async ()=>{
+await setDoc(doc(db,"accountants",auser.value),{
+full_name:aname.value,
+username:auser.value,
+password:apass.value
+});
+show("Accountant added");
+}
+
+window.addAdmin = async ()=>{
+await setDoc(doc(db,"admins",admin_user.value),{
+full_name:admin_name.value,
+username:admin_user.value,
+password:admin_pass.value
+});
+show("Admin added");
+}
+
+window.addSubject = async ()=>{
+await addDoc(collection(db,"subjects"),{
+name:subject.value
+});
+show("Subject added");
+}
+
+window.assignTeacher = async ()=>{
+await addDoc(collection(db,"teacher_assignments"),{
+teacher_username:at_teacher.value,
+subject:at_subject.value,
+form:at_class.value
+});
+show("Teacher assigned");
+}
+
+/* ================= PREFECT ================= */
+window.addPrefect = async ()=>{
+await addDoc(collection(db,"prefects"),{
+name:pname.value,
+class:pclass.value,
+role:prole.value
+});
+show("Prefect added");
+}
+
+/* ================= VIEW FUNCTIONS ================= */
+
+window.viewTeachers = async ()=>{
+let snap = await getDocs(collection(db,"teachers"));
+let out="";
+snap.forEach(d=>{
+let x=d.data();
+out+=`${x.full_name} (${x.username})<br>`;
+});
+output.innerHTML=out;
+}
+
+window.viewForm = async (form)=>{
+let q=query(collection(db,"students"),where("form","==",form));
+let snap=await getDocs(q);
+
+let out="";
+snap.forEach(d=>{
+let x=d.data();
+out+=`${x.full_name} - ${x.reg_no}<br>`;
+});
+output.innerHTML=out;
+}
+
+window.viewPrefects = async ()=>{
+let snap=await getDocs(collection(db,"prefects"));
+let out="";
+snap.forEach(d=>{
+let x=d.data();
+out+=`${x.name} - ${x.class} - ${x.role}<br>`;
+});
+output.innerHTML=out;
+}
+
+</script>
+
+</body>
+</html>

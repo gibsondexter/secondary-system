@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Student Dashboard</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f4f6f9;
+    margin:0;
+    padding:0;
+}
+
+/* MAIN CONTAINER */
+.container{
+    width:95%;
+    max-width:500px;
+    margin:auto;
+    padding:10px;
+}
+
+/* BOX */
+.box{
+    background:white;
+    padding:15px;
+    margin:10px 0;
+    border-radius:12px;
+    box-shadow:0 0 10px rgba(0,0,0,0.08);
+}
+
+/* HEADINGS */
+h2,h3{
+    margin:8px 0;
+}
+
+/* PROFILE TEXT */
+#profile{
+    font-size:15px;
+    line-height:1.6;
+}
+
+/* TABLE */
+table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+    overflow-x:auto;
+    display:block;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:center;
+    min-width:90px;
+}
+
+th{
+    background:#2563eb;
+    color:white;
+}
+
+/* SCROLL TABLE ON SMALL SCREENS */
+.box table{
+    display:block;
+    overflow-x:auto;
+    white-space:nowrap;
+}
+
+/* FEES BOX */
+#fees{
+    font-size:16px;
+    font-weight:bold;
+}
+
+/* MESSAGE */
+#msg{
+    color:red;
+    text-align:center;
+    font-weight:bold;
+}
+
+/* ================= MOBILE OPTIMIZATION ================= */
+@media (max-width:600px){
+
+    .container{
+        width:100%;
+        padding:8px;
+    }
+
+    .box{
+        padding:12px;
+        border-radius:10px;
+    }
+
+    table{
+        font-size:12px;
+    }
+
+    th,td{
+        padding:6px;
+    }
+
+    h2{
+        font-size:20px;
+    }
+
+    h3{
+        font-size:16px;
+    }
+}
+
+/* ================= SMALL PHONES ================= */
+@media (max-width:350px){
+
+    body{
+        font-size:13px;
+    }
+
+    .box{
+        padding:10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- PROFILE -->
+<div class="box">
+    <h2>🎓 Student Dashboard</h2>
+    <div id="profile">Loading...</div>
+</div>
+
+<!-- REPORT CARD -->
+<div class="box">
+    <h3>📊 Report Card</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th>Score</th>
+                <th>Grade</th>
+                <th>Teacher</th>
+                <th>Remarks</th>
+            </tr>
+        </thead>
+        <tbody id="report"></tbody>
+    </table>
+</div>
+
+<!-- FEES -->
+<div class="box" id="fees"></div>
+
+<!-- SCHOOL -->
+<div class="box" id="school"></div>
+
+<p id="msg"></p>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import {
+    getFirestore,
+    collection,
+    query,
+    where,
+    getDocs
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+/* FIREBASE */
+const firebaseConfig = {
+    apiKey: "AIzaSyDjc2AAHQEMUN28zsXJIEIdWvniGUg84Wc",
+    authDomain: "secondary-dexter-system.firebaseapp.com",
+    projectId: "secondary-dexter-system",
+    storageBucket: "secondary-dexter-system.firebasestorage.app",
+    messagingSenderId: "858654232789",
+    appId: "1:858654232789:web:d8b374c700c6a135fd525c"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* STUDENT ID */
+let reg_no = localStorage.getItem("reg_no");
+
+if(!reg_no){
+    document.getElementById("msg").innerText =
+    "No student logged in. Please login first.";
+}
+
+/* ================= PROFILE ================= */
+async function loadProfile(){
+
+try{
+
+let q = query(collection(db,"students"), where("reg_no","==",reg_no));
+let snap = await getDocs(q);
+
+snap.forEach(doc => {
+
+    let d = doc.data();
+
+    document.getElementById("profile").innerHTML = `
+        Name: ${d.full_name}<br>
+        Reg No: ${d.reg_no}<br>
+        Class: ${d.class_id}
+    `;
+
+    document.getElementById("fees").innerHTML = `
+        <h3>💰 Fees Balance</h3>
+        MWK ${d.fees_balance}
+    `;
+});
+
+}catch(error){
+document.getElementById("msg").innerText = error.message;
+}
+
+}
+
+/* ================= REPORT ================= */
+async function loadReport(){
+
+try{
+
+let q = query(collection(db,"assessments"), where("reg_no","==",reg_no));
+let snap = await getDocs(q);
+
+let rows = "";
+
+snap.forEach(doc => {
+
+    let d = doc.data();
+
+    rows += `
+    <tr>
+        <td>${d.subject || "-"}</td>
+        <td>${d.score || 0}</td>
+        <td>${d.grade || "-"}</td>
+        <td>${d.teacher || "-"}</td>
+        <td>${d.remarks || "-"}</td>
+    </tr>`;
+});
+
+document.getElementById("report").innerHTML = rows;
+
+}catch(error){
+document.getElementById("msg").innerText = error.message;
+}
+
+}
+
+/* ================= SCHOOL ================= */
+function loadSchool(){
+
+document.getElementById("school").innerHTML = `
+    <h3>🏫 School Details</h3>
+    Secondary Dexter School<br>
+    Motto: Education for All
+`;
+}
+
+/* INIT */
+loadProfile();
+loadReport();
+loadSchool();
+
+</script>
+
+</body>
+</html>

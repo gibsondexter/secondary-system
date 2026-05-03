@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>School System</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f4f6f9;
+    text-align:center;
+}
+
+.box{
+    width:320px;
+    margin:80px auto;
+    padding:20px;
+    background:white;
+    border-radius:10px;
+    box-shadow:0 0 10px #ccc;
+}
+
+input,button{
+    width:90%;
+    padding:10px;
+    margin:5px;
+}
+
+button{
+    border:none;
+    cursor:pointer;
+}
+
+.loginBtn{ background:#2563eb; color:white; }
+.regBtn{ background:#16a34a; color:white; }
+
+.link{
+    color:blue;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.hidden{
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="box" id="loginBox">
+
+<h2>Login</h2>
+
+<input id="loginEmail" type="email" placeholder="Email">
+<input id="loginPassword" type="password" placeholder="Password">
+
+<button class="loginBtn" onclick="login()">Login</button>
+
+<p class="link" onclick="showRegister()">
+Don't have an account? Register
+</p>
+
+<p id="msg"></p>
+
+</div>
+
+<!-- REGISTER -->
+<div class="box hidden" id="registerBox">
+
+<h2>Register</h2>
+
+<input id="rname" placeholder="Full Name">
+<input id="remail" type="email" placeholder="Email">
+<input id="rpass" type="password" placeholder="Password (given by admin)">
+<input id="rreg" placeholder="Reg Number">
+
+<button class="regBtn" onclick="register()">Register</button>
+
+<p class="link" onclick="showLogin()">
+Already have an account? Login
+</p>
+
+<p id="msg2"></p>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import {
+    getAuth,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
+
+import {
+    getFirestore,
+    collection,
+    addDoc,
+    doc,
+    setDoc,
+    getDoc
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "YOUR_KEY",
+    authDomain: "secondary-dexter-system.firebaseapp.com",
+    projectId: "secondary-dexter-system"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* ================= SHOW FORMS ================= */
+window.showRegister = function(){
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("registerBox").classList.remove("hidden");
+}
+
+window.showLogin = function(){
+    document.getElementById("registerBox").classList.add("hidden");
+    document.getElementById("loginBox").classList.remove("hidden");
+}
+
+/* ================= REGISTER ================= */
+window.register = async function(){
+
+    let name = document.getElementById("rname").value;
+    let email = document.getElementById("remail").value;
+    let pass = document.getElementById("rpass").value;
+    let reg = document.getElementById("rreg").value;
+
+    try{
+
+        const userCred = await createUserWithEmailAndPassword(auth, email, pass);
+
+        await setDoc(doc(db,"users", userCred.user.uid),{
+            role: "student",
+            email: email
+        });
+
+        await addDoc(collection(db,"students"),{
+            uid: userCred.user.uid,
+            full_name: name,
+            email: email,
+            reg_no: reg,
+            fees_balance: 0
+        });
+
+        document.getElementById("msg2").innerText = "Registration successful!";
+
+        showLogin();
+
+    } catch(error){
+        document.getElementById("msg2").innerText = error.message;
+    }
+}
+
+/* ================= LOGIN ================= */
+window.login = async function(){
+
+    let email = document.getElementById("loginEmail").value;
+    let pass = document.getElementById("loginPassword").value;
+
+    try{
+
+        const userCred = await signInWithEmailAndPassword(auth, email, pass);
+
+        const ref = doc(db,"users", userCred.user.uid);
+        const snap = await getDoc(ref);
+
+        if(snap.exists()){
+
+            let role = snap.data().role;
+
+            if(role === "admin"){
+                window.location.href = "admin.html";
+            }
+            else if(role === "teacher"){
+                window.location.href = "teacher.html";
+            }
+            else{
+                window.location.href = "student.html";
+            }
+
+        } else {
+            document.getElementById("msg").innerText = "Role not found!";
+        }
+
+    } catch(error){
+        document.getElementById("msg").innerText = error.message;
+    }
+}
+
+</script>
+
+</body>
+</html>
